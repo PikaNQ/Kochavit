@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+process.env.QUEST_DATA=mkdtempSync(join(tmpdir(),'kochavit-073-'));
+const {run,home,balance,db,one}=await import('./store.mjs');
+const {act}=await import('./actions.mjs');
+const {readViews}=await import('./views.mjs');
+const {migrateAccounting}=await import('./accounting.mjs');
+run("INSERT INTO families(id,name) VALUES('f','F')");
+for(const [id,role] of [[1,'adult'],[2,'child']])run('INSERT INTO users(id,family,role,name) VALUES(?,?,?,?)',id,'f',role,'test');
+const adult={id:1,family:'f',role:'adult'};
+const adjust=(delta,request,extra={})=>act('adjust',{id:2,delta,request,...extra},adult);
+const snapshot=()=>home(adult), source=key=>one('SELECT id FROM ledger WHERE source=?','manual:1:'+key).id;
+
+adjust(30,'old',{includeIncome:true});run("UPDATE ledger SET created='2020-05-01 12:00:00' WHERE id=?",source('old'));
+adjust(10,'wallet');adjust(20,'recent',{includeIncome:true});
+adjust(-25,'split',{includeIncome:true});adjust(-25,'split',{includeIncome:true});
+assert.equal(balance(2),35);assert.equal(snapshot().weekIncome,0);
+assert.equal(snapshot().ledger.find(l=>l.id===source('old')).net,25);
+assert.equal(one("SELECT count(*) n FROM income_reversals WHERE debit=?",source('split')).n,2);
+assert.throws(()=>adjust(-30,'excess',{includeIncome:true}));assert.equal(balance(2),35);
+adjust(-10,'balance-only');assert.equal(balance(2),25);
+console.log('PASS automatic allocation, historical periods, retry, insufficient income rollback and balance only');

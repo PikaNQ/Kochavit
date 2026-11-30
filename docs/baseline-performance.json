@@ -1,0 +1,32 @@
+{
+  "page": "login",
+  "browser": "Headless Edge",
+  "width": 390,
+  "samples": [
+    {
+      "loadMs": 143.60000000009313,
+      "heapBytes": 1350828,
+      "idleFrameP95Ms": 16.700000000000045
+    },
+    {
+      "loadMs": 67.39999999990687,
+      "heapBytes": 1831546,
+      "idleFrameP95Ms": 16.700000000000045
+    },
+    {
+      "loadMs": 52.299999999813735,
+      "heapBytes": 2300677,
+      "idleFrameP95Ms": 16.700000000000045
+    },
+    {
+      "loadMs": 59.90000000037253,
+      "heapBytes": 2771944,
+      "idleFrameP95Ms": 16.700000000000045
+    },
+    {
+      "loadMs": 65.1999999997206,
+      "heapBytes": 805335,
+      "idleFrameP95Ms": 16.700000000000045
+    }
+  ]
+}

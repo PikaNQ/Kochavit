@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+process.env.QUEST_DATA=mkdtempSync(join(tmpdir(),'kochavit-073-'));
+const {run,home,balance,db,one}=await import('./store.mjs');
+const {act}=await import('./actions.mjs');
+const {readViews}=await import('./views.mjs');
+const {migrateAccounting}=await import('./accounting.mjs');
+run("INSERT INTO families(id,name) VALUES('f','F')");
+for(const [id,role] of [[1,'adult'],[2,'child']])run('INSERT INTO users(id,family,role,name) VALUES(?,?,?,?)',id,'f',role,'test');
+const adult={id:1,family:'f',role:'adult'};
+
+const child={id:2,role:'child',family:'f'};
+const task=(fields)=>act('task',{children:[2],title:'Routine',icon:'📚',points:4,frequency:'daily',every:1,...fields},adult);
+task({recommendedTime:'07:00',requiresApproval:'0'});const id=one('SELECT MAX(id) id FROM tasks').id;
+act('toggle',{id},adult);assert.throws(()=>act('submit',{id},child));act('toggle',{id},adult);
+act('submit',{id},child);assert.equal(balance(2),4);assert.equal(one('SELECT reviewer FROM submissions WHERE task=?',id).reviewer,null);assert.equal(one('SELECT status FROM submissions WHERE task=?',id).status,'approved');assert.throws(()=>act('submit',{id},child));
+task({requiresApproval:'1',frequency:'weekly',days:'3',starts:'2026-01-01',ends:'2027-01-01'});const weekly=one('SELECT * FROM tasks ORDER BY id DESC LIMIT 1');assert.equal(weekly.days,'3');assert.equal(weekly.starts,'2026-01-01');assert.equal(weekly.ends,'2027-01-01');assert.equal(weekly.requiresApproval,1);
+task({});const manual=one('SELECT * FROM tasks ORDER BY id DESC LIMIT 1');act('submit',{id:manual.id},child);assert.equal(balance(2),4);act('approve',{id:manual.id},adult);assert.equal(balance(2),8);assert.throws(()=>act('approve',{id:manual.id},adult));
+console.log('PASS recurring schedules, pause/resume, review and automatic credit, linked submissions');
